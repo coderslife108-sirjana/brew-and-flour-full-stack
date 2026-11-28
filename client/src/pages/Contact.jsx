@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { submitContact } from '../api.js'
+import { useCafeSettings } from '../components/CafeSettings.jsx'
 
 const initialForm = { name: '', email: '', subject: '', message: '' }
 
 export default function Contact() {
+  const settings = useCafeSettings()
   const [form, setForm] = useState(initialForm)
   const [status, setStatus] = useState('idle') // idle | loading | success | error
   const [feedback, setFeedback] = useState('')
@@ -40,24 +42,44 @@ export default function Contact() {
           <div className="contact-info">
             <div className="block">
               <div className="icon-circle">&#128205;</div>
-              <div><h4>Visit Us</h4><p>42, Race Course Road, Opposite VOC Park, Coimbatore, Tamil Nadu — 641018</p></div>
+              <div>
+                <h4>Visit Us</h4>
+                <p>{settings.address}</p>
+              </div>
             </div>
             <div className="block">
               <div className="icon-circle">&#128222;</div>
-              <div><h4>Call Us</h4><p>+91 98765 43210</p></div>
+              <div>
+                <h4>Call Us</h4>
+                <p>
+                  <a href={`tel:${settings.phone}`}>{settings.phone}</a>
+                </p>
+              </div>
             </div>
             <div className="block">
               <div className="icon-circle">&#9993;</div>
-              <div><h4>Email Us</h4><p>hello@brewandflour.com</p></div>
+              <div>
+                <h4>Email Us</h4>
+                <p>
+                  <a href={`mailto:${settings.email}`}>{settings.email}</a>
+                </p>
+              </div>
             </div>
             <div className="block">
               <div className="icon-circle">&#128337;</div>
-              <div><h4>Opening Hours</h4><p>Mon–Thu: 8 AM–10 PM &middot; Fri–Sat: 8 AM–11 PM &middot; Sun: 9 AM–9 PM</p></div>
+              <div>
+                <h4>Opening Hours</h4>
+                {settings.openingHours.map(({ day, hours }) => (
+                  <p key={day}>
+                    {day}: {hours}
+                  </p>
+                ))}
+              </div>
             </div>
             <div className="map-wrap" style={{ height: '280px', marginTop: '20px' }}>
               <iframe
-                title="Brew & Flour location"
-                src="https://www.google.com/maps?q=Race+Course+Road,+Coimbatore,+Tamil+Nadu+641018&output=embed"
+                title={`Map showing ${settings.name}`}
+                src={`https://www.google.com/maps?q=${settings.mapCoordinates.latitude},${settings.mapCoordinates.longitude}&output=embed`}
                 loading="lazy"
                 allowFullScreen
               ></iframe>
@@ -68,29 +90,65 @@ export default function Contact() {
             <form onSubmit={handleSubmit}>
               <div className="form-group">
                 <label htmlFor="cname">Your Name</label>
-                <input type="text" id="cname" placeholder="Your name" value={form.name} onChange={update('name')} required />
+                <input
+                  type="text"
+                  id="cname"
+                  placeholder="Your name"
+                  value={form.name}
+                  onChange={update('name')}
+                  required
+                />
               </div>
               <div className="form-group">
                 <label htmlFor="cemail">Your Email</label>
-                <input type="email" id="cemail" placeholder="name@example.com" value={form.email} onChange={update('email')} required />
+                <input
+                  type="email"
+                  id="cemail"
+                  placeholder="name@example.com"
+                  value={form.email}
+                  onChange={update('email')}
+                  required
+                />
               </div>
               <div className="form-group">
                 <label htmlFor="subject">Subject</label>
-                <input type="text" id="subject" placeholder="What's this about?" value={form.subject} onChange={update('subject')} required />
+                <input
+                  type="text"
+                  id="subject"
+                  placeholder="What's this about?"
+                  value={form.subject}
+                  onChange={update('subject')}
+                  required
+                />
               </div>
               <div className="form-group">
                 <label htmlFor="message">Message</label>
-                <textarea id="message" placeholder="Write your message here..." value={form.message} onChange={update('message')} required></textarea>
+                <textarea
+                  id="message"
+                  placeholder="Write your message here..."
+                  value={form.message}
+                  onChange={update('message')}
+                  required
+                ></textarea>
               </div>
               <button type="submit" className="btn btn-gold" disabled={status === 'loading'}>
                 {status === 'loading' ? 'Sending…' : 'Send Message'}
               </button>
             </form>
             {status === 'success' && (
-              <div className="form-success" style={{ display: 'block' }}>{feedback}</div>
+              <div className="form-success" style={{ display: 'block' }}>
+                {feedback}
+              </div>
             )}
             {status === 'error' && (
-              <div className="form-success" style={{ display: 'block', background: '#f6dede', color: '#b5493f' }}>
+              <div
+                className="form-success"
+                style={{
+                  display: 'block',
+                  background: 'var(--danger-background)',
+                  color: 'var(--danger)',
+                }}
+              >
                 {feedback}
               </div>
             )}

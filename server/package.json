@@ -1,21 +1,41 @@
 {
-  "name": "brew-and-flour-server",
+  "name": "cafe-server",
   "version": "1.0.0",
-  "description": "Backend API for the Brew & Flour café site",
+  "description": "Backend API for a café website template",
   "main": "index.js",
   "type": "module",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js"
+    "dev": "node --watch index.js",
+    "test": "node --test",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write \"*.js\" \"config/*.js\" \"routes/*.js\" \"test/*.js\"",
+    "build": "node --check index.js",
+    "admin:create": "node create-admin.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cloudinary": "^2.11.0",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
-    "express": "^5.2.1"
+    "dotenv": "^18.0.10",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.3.0",
+    "file-type": "^22.3.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.12.2",
+    "multer": "^2.5.0",
+    "zod": "^4.1.12"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "@eslint/js": "^9.39.1",
+    "eslint": "^9.39.1",
+    "globals": "^16.5.0",
+    "prettier": "^3.6.2",
+    "supertest": "^7.1.4"
   }
 }

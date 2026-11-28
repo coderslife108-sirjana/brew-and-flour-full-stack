@@ -1,17 +1,22 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-// https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    proxy: {
-      // Forward any /api/* request from the Vite dev server to the
-      // Express backend running on port 3001 (see /server).
-      '/api': {
-        target: 'http://localhost:3001',
-        changeOrigin: true,
+const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, repositoryRoot, 'VITE_')
+  return {
+    envDir: repositoryRoot,
+    plugins: [react()],
+    server: {
+      proxy: {
+        '/api': {
+          target: env.VITE_API_PROXY_TARGET || 'http://localhost:3001',
+          changeOrigin: true,
+        },
       },
     },
-  },
+  }
 })

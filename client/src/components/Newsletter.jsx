@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { subscribeNewsletter } from '../api.js'
+import { useCafeSettings } from './CafeSettings.jsx'
 
 export default function Newsletter() {
+  const settings = useCafeSettings()
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState('idle') // idle | loading | success | error
   const [message, setMessage] = useState('')
@@ -24,8 +26,8 @@ export default function Newsletter() {
   return (
     <section className="newsletter">
       <div className="container">
-        <h2>Join the Brew Club & Get a Free Croissant</h2>
-        <p>Sign up today and get a fresh, warm croissant on your first visit, plus early access to seasonal specials and weekend live events.</p>
+        <h2>Get Updates from {settings.name}</h2>
+        <p>Sign up for occasional news, menu updates, and announcements from the café.</p>
         <form onSubmit={handleSubmit}>
           <label htmlFor="newsletter-email">Your Email Address</label>
           <input
@@ -39,12 +41,16 @@ export default function Newsletter() {
           <button type="submit" className="btn btn-dark" disabled={status === 'loading'}>
             {status === 'loading' ? 'Joining…' : 'Join Free'}
           </button>
-          <p className="fine">No spam. Just good coffee news once a month.</p>
+          <p className="fine">Only occasional updates. Unsubscribe whenever you like.</p>
           {status === 'success' && (
-            <p className="success" style={{ display: 'block' }}>{message}</p>
+            <p className="success" style={{ display: 'block' }}>
+              {message}
+            </p>
           )}
           {status === 'error' && (
-            <p className="success" style={{ display: 'block', color: '#b5493f' }}>{message}</p>
+            <p className="success" style={{ display: 'block', color: 'var(--danger)' }}>
+              {message}
+            </p>
           )}
         </form>
       </div>

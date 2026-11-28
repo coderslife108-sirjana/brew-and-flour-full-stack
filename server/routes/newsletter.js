@@ -1,31 +1,44 @@
 import { Router } from 'express';
-import { appendToCollection, readCollection, writeCollection, nextId } from '../db.js';
+import { z } from 'zod';
+import { validateBody } from '../validation.js';
 
-const router = Router();
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-// POST /api/newsletter — subscribe an email (de-duplicated)
-router.post('/newsletter', async (req, res) => {
-  const email = (req.body.email || '').trim().toLowerCase();
-  if (!EMAIL_RE.test(email)) {
-    return res.status(400).json({ ok: false, errors: ['A valid email is required.'] });
-  }
-
-  const subscribers = await readCollection('newsletter');
-  if (subscribers.some((s) => s.email === email)) {
-    return res.status(200).json({ ok: true, message: "You're already on the list!" });
-  }
-
-  subscribers.push({ id: nextId(), email, subscribedAt: new Date().toISOString() });
-  await writeCollection('newsletter', subscribers);
-
-  res.status(201).json({ ok: true, message: 'Thanks for joining the Brew Club!' });
+const newsletterSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email()
+    .max(254)
+    .transform((email) => email.toLowerCase()),
 });
 
-// GET /api/newsletter — list subscriber count + emails (simple admin view)
-router.get('/newsletter', async (req, res) => {
-  const subscribers = await readCollection('newsletter');
-  res.json({ count: subscribers.length, subscribers });
-});
+export default function createNewsletterRoutes(database, settings, requireAdmin) {
+  const router = Router();
 
-export default router;
+  router.post('/newsletter', validateBody(newsletterSchema), async (req, res) => {
+    const email = req.body.email;
+    const subscribers = await database.readCollection('newsletter');
+    if (subscribers.some((subscriber) => subscriber.email === email)) {
+      return res.status(200).json({ ok: true, message: "You're already on the list!" });
+    }
+
+    await database.appendToCollection('newsletter', {
+      id: database.nextId(),
+      email,
+      subscribedAt: new Date().toISOString(),
+    });
+
+    res.status(201).json({
+      ok: true,
+      message: `Thanks for joining the ${settings.name} newsletter!`,
+    });
+  });
+
+  router.get('/newsletter', requireAdmin, async (_req, res) => {
+    const subscribers = await database.readCollection('newsletter');
+    res.json({ count: subscribers.length, subscribers });
+  });
+
+  return router;
+}
+
+export { newsletterSchema };

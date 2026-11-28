@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
+import { useCafeSettings } from './CafeSettings.jsx'
 
 const links = [
   { to: '/', label: 'Home' },
@@ -14,12 +15,13 @@ const links = [
 
 export default function Header() {
   const [open, setOpen] = useState(false)
+  const settings = useCafeSettings()
 
   return (
     <header className="site-header">
       <div className="nav-inner">
         <NavLink to="/" className="logo" onClick={() => setOpen(false)}>
-          Brew & Flour
+          {settings.logoUrl ? <img src={settings.logoUrl} alt={settings.name} /> : settings.name}
         </NavLink>
         <nav className={`nav-links${open ? ' open' : ''}`}>
           {links.map((link) => (

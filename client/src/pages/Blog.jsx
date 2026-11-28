@@ -4,19 +4,19 @@ const posts = [
   {
     date: 'March 12, 2026',
     title: 'How We Choose Our Single-Origin Beans',
-    desc: 'A look inside our sourcing trips to the Nilgiris and what we look for in a cup.',
+    desc: 'A closer look at choosing coffee beans and building a balanced cup.',
     img: 'https://images.unsplash.com/photo-1497935586351-b67a49e012bf?w=500&q=80',
   },
   {
     date: 'February 24, 2026',
-    title: "The Three-Day Croissant: Why We Don't Rush Lamination",
-    desc: 'Inside the slow-fold process our bakers use for that signature flake.',
+    title: 'Why Fresh Baking Takes Time',
+    desc: 'A look at the small details that make a good bake memorable.',
     img: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=500&q=80',
   },
   {
     date: 'January 30, 2026',
-    title: 'Behind the Friday Night Live Sessions',
-    desc: 'How our acoustic evenings became a Race Course Road tradition.',
+    title: 'Making Space to Gather',
+    desc: 'The simple pleasure of sharing a table with friends and family.',
     img: 'https://images.unsplash.com/photo-1521017432531-fbd92d768814?w=500&q=80',
   },
 ]
@@ -28,7 +28,7 @@ export default function Blog() {
         <div className="container">
           <h1>Our Blog</h1>
           <div className="rule"></div>
-          <p>Notes on beans, baking, and life at Race Course Road.</p>
+          <p>Ideas, inspiration, and notes from café life.</p>
         </div>
       </section>
 
@@ -42,7 +42,9 @@ export default function Blog() {
                   <span className="date">{post.date}</span>
                   <h3>{post.title}</h3>
                   <p>{post.desc}</p>
-                  <a href="#" className="link">Read More &rarr;</a>
+                  <a href="#" className="link">
+                    Read More &rarr;
+                  </a>
                 </div>
               </div>
             ))}

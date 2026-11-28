@@ -1,0 +1,43 @@
+{
+  "name": "Brew & Flour",
+  "tagline": "Fresh coffee. Fresh bake. Every day.",
+  "aboutText": "A neighborhood café for carefully made coffee, fresh bakes, and unhurried moments. We bring people together over thoughtful food and warm hospitality.",
+  "address": "Kathmandu , Nepal",
+  "phone": "+977 98765 43210",
+  "email": "hello@brewandflour.com",
+  "openingHours": [
+    { "day": "Monday", "hours": "8:00 AM - 10:00 PM" },
+    { "day": "Tuesday", "hours": "8:00 AM - 10:00 PM" },
+    { "day": "Wednesday", "hours": "8:00 AM - 10:00 PM" },
+    { "day": "Thursday", "hours": "8:00 AM - 10:00 PM" },
+    { "day": "Friday", "hours": "8:00 AM - 11:00 PM" },
+    { "day": "Saturday", "hours": "8:00 AM - 11:00 PM" },
+    { "day": "Sunday", "hours": "9:00 AM - 9:00 PM" }
+  ],
+  "socialLinks": {
+    "instagram": "https://instagram.com/brewandflour",
+    "facebook": "",
+    "tiktok": ""
+  },
+  "colors": {
+    "primary": "#241512",
+    "primarySoft": "#2f1d19",
+    "background": "#f7f3ec",
+    "surface": "#ece4d3",
+    "card": "#ffffff",
+    "accent": "#c99a4f",
+    "accentDeep": "#b98530",
+    "secondary": "#55794a",
+    "text": "#2b1b14",
+    "muted": "#6b5d52",
+    "lightText": "#f2ece0",
+    "border": "#ddd3c1",
+    "danger": "#b5493f"
+  },
+  "logoUrl": "",
+  "currency": "INR",
+  "mapCoordinates": {
+    "latitude": 11.0055,
+    "longitude": 76.9661
+  }
+}

@@ -1,18 +1,27 @@
 import { Router } from 'express';
-import { readCollection } from '../db.js';
 
-const router = Router();
+function publicImage(image) {
+  const visibleImage = { ...image };
+  delete visibleImage.publicId;
+  delete visibleImage.updatedAt;
+  return visibleImage;
+}
 
-// GET /api/menu — full menu list
-router.get('/menu', async (req, res) => {
-  const menu = await readCollection('menu');
-  res.json(menu);
-});
+export default function createCatalogRoutes(database, settings) {
+  const router = Router();
 
-// GET /api/gallery — full gallery list
-router.get('/gallery', async (req, res) => {
-  const gallery = await readCollection('gallery');
-  res.json(gallery);
-});
+  router.get('/settings', (_req, res) => {
+    res.json(settings);
+  });
 
-export default router;
+  router.get('/menu', async (_req, res) => {
+    res.json(await database.readCollection('menu'));
+  });
+
+  router.get('/gallery', async (_req, res) => {
+    const images = await database.readCollection('gallery');
+    res.json(images.map(publicImage));
+  });
+
+  return router;
+}

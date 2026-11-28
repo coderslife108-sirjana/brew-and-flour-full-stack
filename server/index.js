@@ -1,43 +1,77 @@
-import express from 'express';
-import cors from 'cors';
+import { createApp } from './app.js';
+import { loadEnvironment } from './config/env.js';
+import { loadCafeSettings } from './config/settings.js';
+import { connectDatabase, disconnectDatabase } from './db.js';
 
-import catalogRoutes from './routes/catalog.js';
-import reservationRoutes from './routes/reservations.js';
-import contactRoutes from './routes/contact.js';
-import newsletterRoutes from './routes/newsletter.js';
+async function start() {
+  let config;
+  let settings;
+  try {
+    config = loadEnvironment();
+    settings = loadCafeSettings();
+    const database = await connectDatabase(config);
+    const app = createApp({ config, settings });
+    const server = app.listen(config.PORT, () => {
+      console.log(`Café API listening on port ${config.PORT}.`);
+      console.log(
+        `Database: ${database.type}${database.connected ? ' (connected)' : ' (development JSON)'}`,
+      );
+    });
+    server.once('error', async (error) => {
+      console.error(`HTTP server failed to listen: ${error.code || error.name}.`);
+      process.exitCode = 1;
+      try {
+        await disconnectDatabase();
+      } catch (disconnectError) {
+        console.error(
+          `Could not close the database connection after the HTTP server failed (${disconnectError.name || 'Error'}).`,
+        );
+      }
+    });
 
-const app = express();
-const PORT = process.env.PORT || 3001;
+    let shuttingDown = false;
+    const shutdown = (signal) => {
+      if (shuttingDown) return;
+      shuttingDown = true;
+      console.log(`${signal} received; closing the server.`);
 
-app.use(cors());
-app.use(express.json());
+      const forceCloseTimer = setTimeout(() => {
+        console.error('Graceful shutdown timed out; closing active HTTP connections.');
+        server.closeAllConnections();
+      }, 10000);
+      forceCloseTimer.unref();
 
-// Simple request log — handy while developing
-app.use((req, res, next) => {
-  console.log(`${new Date().toISOString()} ${req.method} ${req.originalUrl}`);
-  next();
-});
+      server.close(async (error) => {
+        clearTimeout(forceCloseTimer);
+        if (error) {
+          console.error('HTTP server shutdown failed.');
+          process.exitCode = 1;
+        }
+        try {
+          await disconnectDatabase();
+        } catch (disconnectError) {
+          console.error('MongoDB shutdown failed:', disconnectError.message);
+          process.exitCode = 1;
+        }
+      });
+    };
 
-app.get('/api/health', (req, res) => {
-  res.json({ ok: true, service: 'brew-and-flour-server', time: new Date().toISOString() });
-});
+    process.once('SIGINT', () => shutdown('SIGINT'));
+    process.once('SIGTERM', () => shutdown('SIGTERM'));
+  } catch (error) {
+    console.error('Server startup failed. Verify the server environment and MongoDB availability.');
+    if (
+      /^(Invalid (server environment|café settings)|MongoDB connection failed)/.test(error.message)
+    ) {
+      console.error(error.message);
+    } else {
+      console.error(`Startup error: ${error.name || 'Error'}.`);
+    }
+    await disconnectDatabase().catch(() => {
+      console.error('Could not close the database connection after startup failure.');
+    });
+    process.exitCode = 1;
+  }
+}
 
-app.use('/api', catalogRoutes);
-app.use('/api', reservationRoutes);
-app.use('/api', contactRoutes);
-app.use('/api', newsletterRoutes);
-
-// 404 for unknown API routes
-app.use('/api', (req, res) => {
-  res.status(404).json({ ok: false, error: 'Not found' });
-});
-
-// Generic error handler
-app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).json({ ok: false, error: 'Something went wrong on the server.' });
-});
-
-app.listen(PORT, () => {
-  console.log(`Brew & Flour API running at http://localhost:${PORT}`);
-});
+await start();

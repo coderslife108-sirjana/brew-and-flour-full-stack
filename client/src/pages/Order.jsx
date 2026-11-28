@@ -1,45 +1,199 @@
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { getMenu, submitOrder } from '../api.js'
+import localMenuItems from '../data/menuItems.js'
+import { useCafeSettings } from '../components/CafeSettings.jsx'
+import { formatCurrency } from '../currency.js'
 
 export default function Order() {
+  const settings = useCafeSettings()
+  const [menuItems, setMenuItems] = useState(localMenuItems)
+  const [cart, setCart] = useState({})
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [menuLoading, setMenuLoading] = useState(true)
+
+  useEffect(() => {
+    getMenu()
+      .then((items) => {
+        if (Array.isArray(items)) setMenuItems(items)
+      })
+      .catch(() =>
+        setError(
+          'Could not load the live menu. You can still browse; placing an order needs the server online.',
+        ),
+      )
+      .finally(() => setMenuLoading(false))
+  }, [])
+
+  const cartItems = useMemo(
+    () =>
+      menuItems
+        .filter((item) => cart[item.id])
+        .map((item) => ({ ...item, quantity: cart[item.id] })),
+    [menuItems, cart],
+  )
+  const total = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0)
+
+  const changeQuantity = (id, amount) => {
+    setCart((current) => {
+      const quantity = (current[id] || 0) + amount
+      const next = { ...current }
+      if (quantity <= 0) delete next[id]
+      else next[id] = Math.min(quantity, 50)
+      return next
+    })
+    setError('')
+    setMessage('')
+  }
+
+  const placeOrder = async (event) => {
+    event.preventDefault()
+    setSubmitting(true)
+    setError('')
+    setMessage('')
+    try {
+      const result = await submitOrder({
+        name,
+        phone,
+        items: cartItems.map(({ id, quantity }) => ({ id, quantity })),
+      })
+      setMessage(
+        `Pickup request #${result.order.id} received. It is not confirmed until the café contacts you.`,
+      )
+      setCart({})
+      setName('')
+      setPhone('')
+    } catch (submitError) {
+      setError(submitError.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   return (
     <>
       <section className="page-hero">
         <div className="container">
-          <h1>Order Online</h1>
+          <h1>Order for Pickup</h1>
           <div className="rule"></div>
-          <p>Get your Brew & Flour favourites delivered, or skip the line with pickup.</p>
+          <p>
+            Choose your favorites from {settings.name} and send a pickup request. Pay at the
+            counter.
+          </p>
         </div>
       </section>
 
       <section>
-        <div className="container">
-          <div className="order-hero-card">
-            <h2>Choose How You'd Like to Order</h2>
-            <p style={{ color: 'var(--text-muted)', marginTop: '14px' }}>
-              We partner with the platforms below for delivery, or you can call ahead for pickup at the counter.
-            </p>
+        <div className="container order-page">
+          <div>
+            <h2 className="order-section-title">Menu</h2>
+            {menuLoading && <p role="status">Loading menu…</p>}
+            {!menuLoading && error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="order-menu-list">
+              {menuItems.map((item) => (
+                <article className="order-menu-item" key={item.id}>
+                  <div>
+                    <h3>{item.name}</h3>
+                    <p>{item.desc}</p>
+                    <strong>{formatCurrency(item.price, settings.currency)}</strong>
+                  </div>
+                  <button
+                    className="btn btn-outline"
+                    type="button"
+                    onClick={() => changeQuantity(item.id, 1)}
+                  >
+                    Add
+                  </button>
+                </article>
+              ))}
+            </div>
           </div>
 
-          <div className="order-options">
-            <div className="order-option">
-              <div className="icon-circle">&#128666;</div>
-              <h4>Delivery</h4>
-              <p>Order through Swiggy or Zomato for delivery within 5km of Race Course Road.</p>
-              <a href="#" className="btn btn-outline">Order on Swiggy</a>
-            </div>
-            <div className="order-option">
-              <div className="icon-circle">&#128717;</div>
-              <h4>Pickup</h4>
-              <p>Call ahead and skip the line — your order will be ready at the counter.</p>
-              <a href="tel:+919876543210" className="btn btn-outline">Call to Order</a>
-            </div>
-            <div className="order-option">
-              <div className="icon-circle">&#127974;</div>
-              <h4>Catering</h4>
-              <p>Planning an event? Ask about our bakery boxes and coffee catering packages.</p>
-              <Link to="/contact" className="btn btn-outline">Enquire Now</Link>
-            </div>
-          </div>
+          <aside className="order-cart">
+            <h2>Your pickup</h2>
+            {cartItems.length === 0 ? (
+              <p className="order-empty">Your cart is empty. Add something from the menu.</p>
+            ) : (
+              <ul className="order-cart-items">
+                {cartItems.map((item) => (
+                  <li key={item.id}>
+                    <span>
+                      {item.name} × {item.quantity}
+                    </span>
+                    <span>{formatCurrency(item.price * item.quantity, settings.currency)}</span>
+                    <button
+                      type="button"
+                      onClick={() => changeQuantity(item.id, -1)}
+                      aria-label={`Remove one ${item.name}`}
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => changeQuantity(item.id, 1)}
+                      aria-label={`Add one ${item.name}`}
+                    >
+                      +
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="order-total">
+              <strong>Total</strong>
+              <strong>{formatCurrency(total, settings.currency)}</strong>
+            </p>
+            <form onSubmit={placeOrder}>
+              <div className="form-group">
+                <label htmlFor="order-name">Name</label>
+                <input
+                  id="order-name"
+                  required
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="order-phone">Phone</label>
+                <input
+                  id="order-phone"
+                  type="tel"
+                  placeholder={settings.phone}
+                  required
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                />
+              </div>
+              {error && (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              )}
+              {message && (
+                <p className="form-success" role="status">
+                  {message}
+                </p>
+              )}
+              <button
+                className="btn btn-gold order-submit"
+                type="submit"
+                disabled={!cartItems.length || submitting}
+              >
+                {submitting ? 'Sending…' : 'Send pickup request'}
+              </button>
+            </form>
+            <p className="order-payment-note">
+              This is a pickup request, not a confirmed order. Payment is collected at pickup;
+              online payment is not available.
+            </p>
+          </aside>
         </div>
       </section>
     </>

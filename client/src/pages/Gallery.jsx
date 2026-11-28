@@ -1,24 +1,45 @@
 import { useEffect, useState } from 'react'
-import localGalleryItems, { galleryFilters } from '../data/galleryItems.js'
 import { getGallery } from '../api.js'
 import Newsletter from '../components/Newsletter.jsx'
+import localGalleryItems from '../data/galleryItems.js'
 
 export default function Gallery() {
   const [galleryItems, setGalleryItems] = useState(localGalleryItems)
   const [filter, setFilter] = useState('all')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    let cancelled = false
+    let active = true
     getGallery()
       .then((data) => {
-        if (!cancelled && Array.isArray(data) && data.length) setGalleryItems(data)
+        if (active && Array.isArray(data)) setGalleryItems(data)
       })
-      .catch(() => {
-        // silently keep local fallback data
+      .catch((requestError) => {
+        if (active) setError(requestError.message)
       })
-    return () => { cancelled = true }
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
+  const galleryFilters = [
+    { key: 'all', label: 'All Photos' },
+    ...Array.from(new Set(galleryItems.map((item) => item.category).filter(Boolean))).map(
+      (key) => ({
+        key,
+        label:
+          {
+            interior: 'Café Interior',
+            coffee: 'Coffee Specials',
+            bakery: 'Bakery Delights',
+          }[key] || key.replace(/[-_]/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+      }),
+    ),
+  ]
   const items = filter === 'all' ? galleryItems : galleryItems.filter((i) => i.category === filter)
 
   return (
@@ -27,7 +48,7 @@ export default function Gallery() {
         <div className="container">
           <h1>Visual Gallery</h1>
           <div className="rule"></div>
-          <p>A graphical journey around our hand-laminated pastry layers, roasted beans and sunny brick walls.</p>
+          <p>Take a look around {galleryItems.length ? 'the café' : 'our gallery'}.</p>
         </div>
       </section>
 
@@ -47,6 +68,12 @@ export default function Gallery() {
 
       <section>
         <div className="container">
+          {loading && <p role="status">Loading gallery…</p>}
+          {error && (
+            <p className="form-error" role="alert">
+              Gallery unavailable: {error}
+            </p>
+          )}
           <div className="gallery-grid">
             {items.map((item) => (
               <div className="gallery-item" key={item.id}>
@@ -55,6 +82,7 @@ export default function Gallery() {
                   <span>{item.category}</span>
                   <b>{item.title}</b>
                 </div>
+                {!loading && !error && items.length === 0 && <p>No photos to display yet.</p>}
               </div>
             ))}
           </div>

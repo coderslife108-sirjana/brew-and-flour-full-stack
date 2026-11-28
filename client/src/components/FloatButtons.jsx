@@ -4,8 +4,12 @@ export default function FloatButtons() {
 
   return (
     <div className="float-btns">
-      <button className="float-btn up" aria-label="Scroll to top" onClick={scrollTop}>&#8593;</button>
-      <button className="float-btn chat" aria-label="Chat" onClick={chat}>&#128172;</button>
+      <button className="float-btn up" aria-label="Scroll to top" onClick={scrollTop}>
+        &#8593;
+      </button>
+      <button className="float-btn chat" aria-label="Chat" onClick={chat}>
+        &#128172;
+      </button>
     </div>
   )
 }
